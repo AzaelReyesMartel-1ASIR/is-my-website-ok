@@ -27,6 +27,11 @@ async function comprobar() {
     for (const nombre of cabeceras) {
         console.log(nombre + ':', respuesta.headers.get(nombre) ? 'Presente' : 'Falta');
     }
+    console.log('Qué mejorar primero:');
+    if (!descripcion) console.log('- Añadir meta descripción');
+    if (!respuesta.headers.get('content-security-policy')) console.log('- Añadir Content-Security-Policy');
+    if (!respuesta.headers.get('x-content-type-options')) console.log('- Añadir X-Content-Type-Options: nosniff');
+    if (!respuesta.headers.get('referrer-policy')) console.log('- Añadir Referrer-Policy');
   } catch (error) {
     console.log('No responde:', error.message);
   }
