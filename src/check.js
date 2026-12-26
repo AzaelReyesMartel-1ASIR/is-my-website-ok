@@ -27,11 +27,24 @@ async function comprobar() {
     for (const nombre of cabeceras) {
         console.log(nombre + ':', respuesta.headers.get(nombre) ? 'Presente' : 'Falta');
     }
+    const viewport = /<meta[^>]+name=["']viewport["']/i.test(html);
+    console.log('Móvil viewport:', viewport ? 'Presente' : 'Falta');
+
+    // Puntuaciones
+    let puntos = 100;
+    if (!titulo) puntos -= 15;
+    if (!descripcion) puntos -= 15;
+    if (url.protocol !== 'https:') puntos -= 25;
+    if (!viewport) puntos -= 15;
+    for (const nombre of cabeceras) if (!respuesta.headers.get(nombre)) puntos -= 5;
+    console.log('Nota:', Math.max(puntos, 0) + '/100');
+
     console.log('Qué mejorar primero:');
     if (!descripcion) console.log('- Añadir meta descripción');
     if (!respuesta.headers.get('content-security-policy')) console.log('- Añadir Content-Security-Policy');
     if (!respuesta.headers.get('x-content-type-options')) console.log('- Añadir X-Content-Type-Options: nosniff');
     if (!respuesta.headers.get('referrer-policy')) console.log('- Añadir Referrer-Policy');
+    if (!viewport) console.log('- Añadir meta viewport para móvil');
   } catch (error) {
     console.log('No responde:', error.message);
   }
