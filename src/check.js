@@ -22,6 +22,11 @@ async function comprobar() {
     console.log('Tiempo:', Date.now() - inicio, 'ms');
     console.log('Título:', titulo || 'Sin título');
     console.log('Descripción:', descripcion || 'Sin descripción');
+    console.log('HTTPS:', url.protocol === 'https:' ? 'Sí' : 'No');
+    const cabeceras = ['strict-transport-security', 'content-security-policy', 'x-content-type-options', 'referrer-policy'];
+    for (const nombre of cabeceras) {
+        console.log(nombre + ':', respuesta.headers.get(nombre) ? 'Presente' : 'Falta');
+    }
   } catch (error) {
     console.log('No responde:', error.message);
   }
