@@ -15,8 +15,13 @@ async function comprobar() {
   const inicio = Date.now();
   try {
     const respuesta = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const html = (await respuesta.text()).slice(0, 200000);
+    const titulo = html.match(/<title[^>]*>(.*?)<\/title>/is)?.[1]?.trim();
+    const descripcion = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim();
     console.log('Responde:', respuesta.status, respuesta.statusText);
     console.log('Tiempo:', Date.now() - inicio, 'ms');
+    console.log('Título:', titulo || 'Sin título');
+    console.log('Descripción:', descripcion || 'Sin descripción');
   } catch (error) {
     console.log('No responde:', error.message);
   }
