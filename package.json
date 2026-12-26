@@ -1,0 +1,21 @@
+{
+  "name": "is-my-website-ok",
+  "version": "1.0.0",
+  "description": "Monitor pasivo en español claro para saber si una web responde, cuánto tarda, si tiene HTTPS y qué mejorar primero.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AzaelReyesMartel-1ASIR/is-my-website-ok.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AzaelReyesMartel-1ASIR/is-my-website-ok/issues"
+  },
+  "homepage": "https://github.com/AzaelReyesMartel-1ASIR/is-my-website-ok#readme"
+}
