@@ -11,7 +11,6 @@ async function comprobar(urlTexto) {
     if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return { ok: false, error: 'IP privada no permitida' };
     const inicio = Date.now();
     try {
-        const respuesta = await fetch(url, { signal: AbortSignal.timeout(8000) });
         try {
             const direcciones = await dns.lookup(host, { all: true });
             for (const d of direcciones) {
@@ -19,8 +18,23 @@ async function comprobar(urlTexto) {
                 if (/^172\.(1[6-9]|2\d|3[01])\./.test(d.address)) return { ok: false, error: 'El dominio apunta a una IP privada' };
                 if (d.address === '::1' || d.address.startsWith('fe80:') || d.address.startsWith('fc') || d.address.startsWith('fd')) return { ok: false, error: 'El dominio apunta a una IP privada' };
             }
-            } catch {
+        } catch {
             return { ok: false, error: 'No se pudo resolver el dominio' };
+        }
+        let actual = url;
+        let respuesta;
+        for (let salto = 0; salto <= 3; salto++) {
+            respuesta = await fetch(actual, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
+            if (![301, 302, 303, 307, 308].includes(respuesta.status)) break;
+            const destino = respuesta.headers.get('location');
+            if (!destino) break;
+            if (salto === 3) return { ok: false, error: 'Demasiadas redirecciones' };
+            actual = new URL(destino, actual);
+            if (!['http:', 'https:'].includes(actual.protocol)) return { ok: false, error: 'Redirección no permitida' };
+            if (actual.username || actual.password) return { ok: false, error: 'Redirección con credenciales no permitida' };
+            if (actual.port && !['80', '443'].includes(actual.port)) return { ok: false, error: 'Redirección a puerto no permitido' };
+            const hostDestino = actual.hostname.toLowerCase();
+            if (hostDestino === 'localhost' || hostDestino.endsWith('.local')) return { ok: false, error: 'Redirección a destino local no permitida' };
         }
         const html = (await respuesta.text()).slice(0, 200000);
         const titulo = html.match(/<title[^>]*>(.*?)<\/title>/is)?.[1]?.trim() || null;
