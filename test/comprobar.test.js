@@ -21,3 +21,10 @@ test('rechaza credenciales', async () => {
   const r = await comprobar('https://user:pass@example.com');
   assert.equal(r.ok, false);
 });
+
+test('portfolio devuelve nota y recomendaciones', async () => {
+  const r = await comprobar('https://portfolio-azaelrm.vercel.app');
+  assert.equal(r.ok, true);
+  assert.equal(typeof r.nota, 'number');
+  assert.ok(Array.isArray(r.recomendaciones));
+});
