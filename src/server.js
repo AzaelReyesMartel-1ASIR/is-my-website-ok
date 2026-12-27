@@ -3,6 +3,22 @@ const { comprobar } = require('./comprobar');
 const peticiones = new Map();
 const servidor = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost:3000');
+    if (url.pathname === '/') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Is My Website OK?</title></head><body>
+        <h1>¿Está bien mi web?</h1>
+        <input id="u" value="https://portfolio-azaelrm.vercel.app" style="width:90%">
+        <button id="b">Comprobar</button>
+        <pre id="r"></pre>
+        <script>
+        document.getElementById('b').onclick = async () => {
+            const u = document.getElementById('u').value;
+            document.getElementById('r').textContent = 'Comprobando...';
+            const d = await (await fetch('/check?url=' + encodeURIComponent(u))).json();
+            document.getElementById('r').textContent = d.ok ? ('Nota: ' + d.nota + '/100\\n' + d.recomendaciones.map(x => '- ' + x).join('\\n')) : d.error;
+        };
+        </script></body></html>`);
+    }
     if (url.pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, servicio: 'is-my-website-ok' }));
