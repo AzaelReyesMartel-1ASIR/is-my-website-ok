@@ -36,6 +36,8 @@ async function comprobar(urlTexto) {
             const hostDestino = actual.hostname.toLowerCase();
             if (hostDestino === 'localhost' || hostDestino.endsWith('.local')) return { ok: false, error: 'Redirección a destino local no permitida' };
         }
+        const tamano = Number(respuesta.headers.get('content-length') || 0);
+        if (tamano > 1000000) return { ok: false, error: 'Respuesta demasiado grande' };
         const html = (await respuesta.text()).slice(0, 200000);
         const titulo = html.match(/<title[^>]*>(.*?)<\/title>/is)?.[1]?.trim() || null;
         const descripcion = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || null;
