@@ -12,6 +12,7 @@ async function main() {
   console.log('Título:', r.titulo || 'Sin título');
   console.log('Descripción:', r.descripcion || 'Sin descripción');
   console.log('HTTPS:', r.https ? 'Sí' : 'No');
+  console.log('Certificado caduca en:', r.certificadoDias == null ? 'No se pudo leer' : r.certificadoDias + ' días');
   console.log('Móvil viewport:', r.viewport ? 'Presente' : 'Falta');
   for (const [nombre, presente] of Object.entries(r.cabeceras)) {
     console.log(nombre + ':', presente ? 'Presente' : 'Falta');

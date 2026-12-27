@@ -1,3 +1,4 @@
+const tls = require('node:tls');
 async function comprobar(urlTexto) {
     let url;
     const dns = require('node:dns').promises;
@@ -46,7 +47,20 @@ async function comprobar(urlTexto) {
         for (const nombre of ['strict-transport-security','content-security-policy','x-content-type-options','referrer-policy']) {
         cabeceras[nombre] = Boolean(respuesta.headers.get(nombre));
         }
-        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https: url.protocol === 'https:', viewport, cabeceras };
+        let certificadoDias = null;
+        if (actual.protocol === 'https:') {
+            certificadoDias = await new Promise((resolve) => {
+                const socket = tls.connect(443, actual.hostname, { servername: actual.hostname, timeout: 5000 }, () => {
+                const cert = socket.getPeerCertificate();
+                socket.end();
+                if (!cert || !cert.valid_to) return resolve(null);
+                resolve(Math.floor((new Date(cert.valid_to) - Date.now()) / 86400000));
+                });
+                socket.on('error', () => resolve(null));
+                socket.on('timeout', () => { socket.destroy(); resolve(null); });
+            });
+        }
+        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https: url.protocol === 'https:', viewport, cabeceras, certificadoDias};
     } catch (error) {
         return { ok: false, error: error.message };
     }
