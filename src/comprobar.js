@@ -65,7 +65,20 @@ async function comprobar(urlTexto) {
             whatsapp: /(wa\.me|api\.whatsapp\.com)/i.test(html),
             formulario: /<form[\s>]/i.test(html),
         };
-        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https: url.protocol === 'https:', viewport, cabeceras, certificadoDias, contacto};
+        const https = actual.protocol === 'https:';
+        let nota = 100;
+        const recomendaciones = [];
+        if (!titulo) { nota -= 10; recomendaciones.push('Añade un título claro'); }
+        if (!descripcion) { nota -= 10; recomendaciones.push('Añade descripción para Google'); }
+        if (!https) { nota -= 25; recomendaciones.push('Activa HTTPS'); }
+        if (!viewport) { nota -= 15; recomendaciones.push('Prepara la web para móvil'); }
+        if (certificadoDias != null && certificadoDias < 15) { nota -= 15; recomendaciones.push('Renueva el certificado pronto'); }
+        if (!contacto.telefono && !contacto.whatsapp && !contacto.formulario) { nota -= 15; recomendaciones.push('Añade contacto en un toque'); }
+        for (const [nombre, presente] of Object.entries(cabeceras)) {
+        if (!presente) { nota -= 3; recomendaciones.push('Añade cabecera ' + nombre); }
+        }
+        nota = Math.max(0, nota);
+        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https, viewport, cabeceras, certificadoDias, contacto, nota, recomendaciones};
     } catch (error) {
         return { ok: false, error: error.message };
     }

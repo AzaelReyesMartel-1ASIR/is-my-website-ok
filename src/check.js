@@ -18,6 +18,8 @@ async function main() {
   for (const [nombre, presente] of Object.entries(r.cabeceras)) {
     console.log(nombre + ':', presente ? 'Presente' : 'Falta');
   }
+  console.log('Nota de fiabilidad:', r.nota + '/100');
+  for (const rec of r.recomendaciones) console.log('-', rec);
 }
 
 main();
