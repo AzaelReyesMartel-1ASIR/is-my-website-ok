@@ -11,6 +11,7 @@ async function main() {
   console.log('Tiempo:', r.tiempoMs, 'ms');
   console.log('Título:', r.titulo || 'Sin título');
   console.log('Descripción:', r.descripcion || 'Sin descripción');
+  console.log('Contacto en un toque:', r.contacto.telefono || r.contacto.whatsapp || r.contacto.formulario ? 'Presente' : 'Falta');
   console.log('HTTPS:', r.https ? 'Sí' : 'No');
   console.log('Certificado caduca en:', r.certificadoDias == null ? 'No se pudo leer' : r.certificadoDias + ' días');
   console.log('Móvil viewport:', r.viewport ? 'Presente' : 'Falta');

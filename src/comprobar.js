@@ -60,7 +60,12 @@ async function comprobar(urlTexto) {
                 socket.on('timeout', () => { socket.destroy(); resolve(null); });
             });
         }
-        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https: url.protocol === 'https:', viewport, cabeceras, certificadoDias};
+        const contacto = {
+            telefono: /href=["']tel:/i.test(html),
+            whatsapp: /(wa\.me|api\.whatsapp\.com)/i.test(html),
+            formulario: /<form[\s>]/i.test(html),
+        };
+        return { ok: true, estado: respuesta.status, tiempoMs: Date.now() - inicio, titulo, descripcion, https: url.protocol === 'https:', viewport, cabeceras, certificadoDias, contacto};
     } catch (error) {
         return { ok: false, error: error.message };
     }
