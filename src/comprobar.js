@@ -1,27 +1,39 @@
 const tls = require('node:tls');
+const dns = require('node:dns').promises;
+
+function esIpPrivada(ip) {
+    return /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(ip)
+    || /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
+    || ip === '::1'
+    || ip.startsWith('fe80:')
+    || ip.startsWith('fc')
+    || ip.startsWith('fd');
+}
+
+async function validarDestino(url) {
+    if (!['http:', 'https:'].includes(url.protocol)) return 'Solo http o https';
+    if (url.username || url.password) return 'URL con credenciales no permitida';
+    if (url.port && !['80', '443'].includes(url.port)) return 'Puerto no permitido';
+    const host = url.hostname.toLowerCase();
+    if (host === 'localhost' || host.endsWith('.local')) return 'Destino local no permitido';
+    if (esIpPrivada(host)) return 'IP privada no permitida';
+    try {
+    const direcciones = await dns.lookup(host, { all: true });
+    if (direcciones.some((d) => esIpPrivada(d.address))) {
+        return 'El dominio apunta a una IP privada';
+    }
+} catch {
+    return 'No se pudo resolver el dominio';
+}
+return null;
+}
 async function comprobar(urlTexto) {
     let url;
-    const dns = require('node:dns').promises;
     try { url = new URL(urlTexto); } catch { return { ok: false, error: 'URL no válida' }; }
-    if (!['http:', 'https:'].includes(url.protocol)) return { ok: false, error: 'Solo http o https' };
-    if (url.username || url.password) return { ok: false, error: 'URL con credenciales no permitida' };
-    if (url.port && !['80', '443'].includes(url.port)) return { ok: false, error: 'Puerto no permitido' };
-    const host = url.hostname.toLowerCase();
-    if (host === 'localhost' || host.endsWith('.local')) return { ok: false, error: 'Destino local no permitido' };
-    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return { ok: false, error: 'IP privada no permitida' };
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return { ok: false, error: 'IP privada no permitida' };
+    const errorInicial = await validarDestino(url);
+    if (errorInicial) return { ok: false, error: errorInicial };
     const inicio = Date.now();
     try {
-        try {
-            const direcciones = await dns.lookup(host, { all: true });
-            for (const d of direcciones) {
-                if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(d.address)) return { ok: false, error: 'El dominio apunta a una IP privada' };
-                if (/^172\.(1[6-9]|2\d|3[01])\./.test(d.address)) return { ok: false, error: 'El dominio apunta a una IP privada' };
-                if (d.address === '::1' || d.address.startsWith('fe80:') || d.address.startsWith('fc') || d.address.startsWith('fd')) return { ok: false, error: 'El dominio apunta a una IP privada' };
-            }
-        } catch {
-            return { ok: false, error: 'No se pudo resolver el dominio' };
-        }
         let actual = url;
         let respuesta;
         for (let salto = 0; salto <= 3; salto++) {
@@ -31,11 +43,8 @@ async function comprobar(urlTexto) {
             if (!destino) break;
             if (salto === 3) return { ok: false, error: 'Demasiadas redirecciones' };
             actual = new URL(destino, actual);
-            if (!['http:', 'https:'].includes(actual.protocol)) return { ok: false, error: 'Redirección no permitida' };
-            if (actual.username || actual.password) return { ok: false, error: 'Redirección con credenciales no permitida' };
-            if (actual.port && !['80', '443'].includes(actual.port)) return { ok: false, error: 'Redirección a puerto no permitido' };
-            const hostDestino = actual.hostname.toLowerCase();
-            if (hostDestino === 'localhost' || hostDestino.endsWith('.local')) return { ok: false, error: 'Redirección a destino local no permitida' };
+            const errorDestino = await validarDestino(actual);
+            if (errorDestino) return { ok: false, error: 'Redirección no permitida: ' + errorDestino };
         }
         const tamano = Number(respuesta.headers.get('content-length') || 0);
         if (tamano > 1000000) return { ok: false, error: 'Respuesta demasiado grande' };
