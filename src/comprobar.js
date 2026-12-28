@@ -64,7 +64,25 @@ async function comprobar(urlTexto) {
     const tamano = Number(respuesta.headers.get("content-length") || 0);
     if (tamano > 1000000)
       return { ok: false, error: "Respuesta demasiado grande" };
-    const html = (await respuesta.text()).slice(0, 200000);
+
+    const lector = respuesta.body.getReader();
+    const trozos = [];
+    let bytesLeidos = 0;
+
+    while (true) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      bytesLeidos += value.length;
+      if (bytesLeidos > 1000000) {
+        await lector.cancel();
+        return { ok: false, error: "Respuesta demasiado grande" };
+      }
+      trozos.push(value);
+    }
+
+    const html = new TextDecoder()
+      .decode(Buffer.concat(trozos.map((trozo) => Buffer.from(trozo))))
+      .slice(0, 200000);
     const titulo =
       html.match(/<title[^>]*>(.*?)<\/title>/is)?.[1]?.trim() || null;
     const descripcion =
