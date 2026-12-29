@@ -1,6 +1,7 @@
 const http = require("node:http");
 const { comprobar } = require("./comprobar");
 const peticiones = new Map();
+const cache = new Map();
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost:3000");
   if (url.pathname === "/") {
@@ -41,9 +42,22 @@ const servidor = http.createServer(async (req, res) => {
     peticiones.set(ip, lista);
     const objetivo =
       url.searchParams.get("url") || "https://portfolio-azaelrm.vercel.app";
+    const guardado = cache.get(objetivo);
+    if (guardado && Date.now() - guardado.cuando < 60000) {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "X-Cache": "HIT",
+      });
+      res.end(JSON.stringify(guardado.resultado, null, 2));
+      return;
+    }
     const resultado = await comprobar(objetivo);
+    if (resultado.ok) {
+      cache.set(objetivo, { cuando: Date.now(), resultado });
+    }
     res.writeHead(resultado.ok ? 200 : 400, {
       "Content-Type": "application/json",
+      "X-Cache": "MISS",
     });
     res.end(JSON.stringify(resultado, null, 2));
     return;
