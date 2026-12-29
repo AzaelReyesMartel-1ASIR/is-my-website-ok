@@ -12,12 +12,24 @@ const servidor = http.createServer(async (req, res) => {
         <button id="b">Comprobar</button>
         <pre id="r"></pre>
         <script>
-        document.getElementById('b').onclick = async () => {
+          document.getElementById('b').onclick = async () => {
             const u = document.getElementById('u').value;
-            document.getElementById('r').textContent = 'Comprobando...';
-            const d = await (await fetch('/check?url=' + encodeURIComponent(u))).json();
-            document.getElementById('r').textContent = d.ok ? ('Nota: ' + d.nota + '/100\\n' + d.recomendaciones.map(x => '- ' + x).join('\\n')) : d.error;
-        };
+            const r = document.getElementById('r');
+            r.textContent = 'Comprobando tu web...';
+            try {
+              const respuesta = await fetch('/check?url=' + encodeURIComponent(u));
+              const d = await respuesta.json();
+              if (respuesta.status === 429) {
+                r.textContent = 'Has hecho muchas comprobaciones seguidas. Espera un minuto y vuelve a intentarlo.';
+                return;
+              }
+              r.textContent = d.ok
+                ? 'Nota: ' + d.nota + '/100\\n' + d.recomendaciones.map(x => '- ' + x).join('\\n')
+                : 'No se pudo comprobar: ' + d.error;
+            } catch {
+              r.textContent = 'No se pudo conectar con el comprobador. Revisa que el servidor sigue encendido.';
+            }
+          };
         </script></body></html>`);
   }
   if (url.pathname === "/health") {
