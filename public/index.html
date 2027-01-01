@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Is My Website OK?</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        background: #17110d;
+        color: #f3e9dd;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 28px 20px;
+      }
+      h1 {
+        text-align: center;
+        font-size: 40px;
+        margin: 0 0 12px;
+      }
+      .sub {
+        text-align: center;
+        color: #cbb9a6;
+        font-family: Arial, sans-serif;
+        line-height: 1.5;
+      }
+      .buscador {
+        display: flex;
+        gap: 12px;
+        margin: 22px 0 14px;
+      }
+      input {
+        flex: 1;
+        padding: 16px;
+        border-radius: 14px;
+        border: 1px solid #4a382a;
+        background: #241b14;
+        color: #f3e9dd;
+        font-size: 16px;
+      }
+      button {
+        padding: 16px 22px;
+        border: 0;
+        border-radius: 14px;
+        background: #f2b879;
+        color: #2a1a0d;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      #r {
+        white-space: pre-wrap;
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+        background: #241b14;
+        border: 1px solid #4a382a;
+        border-radius: 20px;
+        padding: 18px 22px;
+        min-height: 120px;
+      }
+      .nota {
+        font-size: 48px;
+        color: #f2b879;
+        font-weight: bold;
+      }
+      .check {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-top: 1px solid #4a382a;
+      }
+      .bien {
+        color: #8fe3a8;
+        font-weight: bold;
+      }
+      .mal {
+        color: #ff9a9a;
+        font-weight: bold;
+      }
+      @media (max-width: 640px) {
+        main {
+          padding: 22px 14px;
+        }
+        h1 {
+          font-size: 34px;
+        }
+        .buscador {
+          flex-direction: column;
+        }
+        button {
+          width: 100%;
+        }
+        .nota {
+          font-size: 42px;
+        }
+        .check {
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Is My Website OK?</h1>
+      <p class="sub">
+        Pega la dirección de tu web pública y recibe una nota clara de 0 a 100
+        con consejos sencillos, sin tecnicismos.
+      </p>
+      <div class="buscador">
+        <input id="u" value="https://portfolio-azaelrm.vercel.app" />
+        <button id="b">Revisar mi web</button>
+      </div>
+      <div id="r">Tu resultado aparecerá aquí.</div>
+    </main>
+    <script>
+      document.getElementById("b").onclick = async () => {
+        const u = document.getElementById("u").value;
+        const r = document.getElementById("r");
+        r.textContent = "Comprobando tu web...";
+        try {
+          const respuesta = await fetch("/check?url=" + encodeURIComponent(u));
+          const d = await respuesta.json();
+          if (respuesta.status === 429) {
+            r.textContent =
+              "Has hecho muchas comprobaciones seguidas. Espera un minuto y vuelve a intentarlo.";
+            return;
+          }
+          if (!d.ok) {
+            r.textContent = "No se pudo comprobar: " + d.error;
+            return;
+          }
+          const cabecerasBien = Object.values(d.cabeceras).every(Boolean);
+          const contactoBien =
+            d.contacto.telefono || d.contacto.whatsapp || d.contacto.formulario;
+          const checks = [
+            ["Responde", d.estado === 200, "Estado " + d.estado],
+            ["Tiempo", d.tiempoMs < 2000, d.tiempoMs + " ms"],
+            [
+              "HTTPS / certificado",
+              d.https && d.certificadoDias > 0,
+              d.certificadoDias + " días",
+            ],
+            [
+              "Título / descripción",
+              Boolean(d.titulo && d.descripcion),
+              d.titulo ? "Presentes" : "Faltan",
+            ],
+            ["Móvil", d.viewport, d.viewport ? "Adaptado" : "Sin viewport"],
+            [
+              "Contacto fácil",
+              contactoBien,
+              contactoBien ? "Detectado" : "No detectado",
+            ],
+            [
+              "Cabeceras de seguridad",
+              cabecerasBien,
+              cabecerasBien ? "Completas" : "Incompletas",
+            ],
+          ];
+          r.innerHTML =
+            '<div class="nota">' +
+            d.nota +
+            "<small>/100</small></div>" +
+            checks
+              .map(
+                (c) =>
+                  '<div class="check"><span>' +
+                  c[0] +
+                  "<br><small>" +
+                  c[2] +
+                  "</small></span>" +
+                  '<span class="' +
+                  (c[1] ? "bien" : "mal") +
+                  '">' +
+                  (c[1] ? "✓ Bien" : "✗ Mejorable") +
+                  "</span></div>",
+              )
+              .join("") +
+            "<h3>Qué puedes mejorar</h3>" +
+            (d.recomendaciones.length
+              ? d.recomendaciones.map((x) => "<p>→ " + x + "</p>").join("")
+              : "<p>Todo en orden. Tu web funciona bien y transmite confianza.</p>");
+        } catch {
+          r.textContent =
+            "No se pudo conectar con el comprobador. Revisa que el servidor sigue encendido.";
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -1,36 +1,18 @@
 const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
 const { comprobar } = require("./comprobar");
 const peticiones = new Map();
 const cache = new Map();
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost:3000");
   if (url.pathname === "/") {
+    const html = fs.readFileSync(
+      path.join(__dirname, "..", "public", "index.html"),
+      "utf8",
+    );
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Is My Website OK?</title></head><body>
-        <h1>¿Está bien mi web?</h1>
-        <input id="u" value="https://portfolio-azaelrm.vercel.app" style="width:90%">
-        <button id="b">Comprobar</button>
-        <pre id="r"></pre>
-        <script>
-          document.getElementById('b').onclick = async () => {
-            const u = document.getElementById('u').value;
-            const r = document.getElementById('r');
-            r.textContent = 'Comprobando tu web...';
-            try {
-              const respuesta = await fetch('/check?url=' + encodeURIComponent(u));
-              const d = await respuesta.json();
-              if (respuesta.status === 429) {
-                r.textContent = 'Has hecho muchas comprobaciones seguidas. Espera un minuto y vuelve a intentarlo.';
-                return;
-              }
-              r.textContent = d.ok
-                ? 'Nota: ' + d.nota + '/100\\n' + d.recomendaciones.map(x => '- ' + x).join('\\n')
-                : 'No se pudo comprobar: ' + d.error;
-            } catch {
-              r.textContent = 'No se pudo conectar con el comprobador. Revisa que el servidor sigue encendido.';
-            }
-          };
-        </script></body></html>`);
+    return res.end(html);
   }
   if (url.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
